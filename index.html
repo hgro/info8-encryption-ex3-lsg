@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vigenère-Verschlüsselung ausprobieren</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--mute:#5d667a;--line:#cfd5e3;--acc:#3b5bdb;--accbg:#e7ecff;--hl:#ffe8a3;--hl2:#ffc9a3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171f;--card:#1e2330;--ink:#e8ebf3;--mute:#9aa3b8;--line:#3a4256;--acc:#8ea5ff;--accbg:#27304f;--hl:#5c4a12;--hl2:#6b3a1e}}
+:root[data-theme="dark"]{--bg:#14171f;--card:#1e2330;--ink:#e8ebf3;--mute:#9aa3b8;--line:#3a4256;--acc:#8ea5ff;--accbg:#27304f;--hl:#5c4a12;--hl2:#6b3a1e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:.2em 0}
+h2{font-size:1.2rem;margin:0 0 .3em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.hint{color:var(--mute);margin:.2em 0 .8em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.btn{border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--acc);color:var(--card)}
+.btn.sec{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.on{outline:3px solid var(--hl)}
+label{font-weight:600}
+input.t{padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:1.05rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;min-width:0}
+input#txt{flex:1;min-width:200px}
+.scroll{overflow-x:auto;padding:4px 0}
+table{border-collapse:collapse;margin:0 auto;font:600 .85rem ui-monospace,Menlo,Consolas,monospace}
+td,th{width:26px;height:26px;text-align:center;border:1px solid var(--line);cursor:pointer;padding:0}
+th{background:var(--accbg);color:var(--acc)}
+td.r{background:var(--hl)}td.c{background:var(--hl)}td.x{background:var(--hl2);outline:2px solid var(--acc)}
+th.r,th.c{background:var(--acc);color:var(--card)}
+.work{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.col .a{font:700 1.1rem ui-monospace,Menlo,Consolas,monospace;width:2.2rem;text-align:center;padding:4px 0;border-radius:6px;background:var(--accbg)}
+.col .k{font:700 1.1rem ui-monospace,Menlo,Consolas,monospace;width:2.2rem;text-align:center;padding:4px 0;border-radius:6px;background:var(--hl)}
+.col input{width:2.2rem;box-sizing:border-box;text-align:center;padding:6px 0;border:2px solid var(--acc);border-radius:6px;background:var(--card);color:var(--ink);font:700 1.1rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
+.col input:focus{outline:3px solid var(--hl)}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:.9rem;color:var(--mute);margin-top:12px;align-items:center}
+.legend b{display:inline-block;width:1.4rem;text-align:center;border-radius:4px;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>🔑 Vigenère-Verschlüsselung ausprobieren</h1>
+<p class="hint">Bei der Vigenère-Verschlüsselung gibt es nicht nur eine Verschiebung, sondern für jeden Buchstaben des Schlüsselworts eine andere. Verschlüssele (oder entschlüssele) selbst – mit Hilfe des Vigenère-Quadrats.</p>
+
+<section class="card">
+<h2>1. Vigenère-Quadrat</h2>
+<p class="hint">Tippe auf ein Feld: Die Spalte oben ist der Klartextbuchstabe, die Zeile links der Schlüsselbuchstabe, im Feld steht der Geheimtextbuchstabe.</p>
+<div class="scroll"><table id="sq"></table></div>
+<div class="legend" id="info" aria-live="polite">Noch kein Feld gewählt.</div>
+</section>
+
+<section class="card">
+<h2>2. Deine Arbeitsfläche</h2>
+<div class="row">
+  <button class="btn on" id="mEnc">Verschlüsseln</button>
+  <button class="btn sec" id="mDec">Entschlüsseln</button>
+</div>
+<div class="row">
+  <label for="key">Schlüsselwort:</label><input class="t" id="key" value="KEY" size="10" maxlength="20" autocomplete="off">
+</div>
+<div class="row">
+  <label for="txt" id="txtLab">Klartext:</label><input class="t" id="txt" value="HALLO WELT" autocomplete="off">
+</div>
+<p class="hint" id="steps"></p>
+<div class="work" id="work"></div>
+<div class="row"><button class="btn" id="solve">Lösung anzeigen</button><button class="btn sec" id="clear">Felder leeren</button></div>
+<div class="legend">
+  <span><b style="background:var(--accbg)">A</b></span><span id="l1"></span>
+  <span><b style="background:var(--hl)">K</b></span><span>Schlüsselbuchstabe (das Schlüsselwort wird wiederholt)</span>
+  <span><b style="border:2px solid var(--acc)">?</b></span><span id="l3"></span>
+</div>
+<p class="hint">Hinweis: Es werden nur Buchstaben verwendet (Ä→AE, Ö→OE, Ü→UE, ß→SS). Leerzeichen und Satzzeichen werden weggelassen.</p>
+</section>
+</main>
+
+<script>
+const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const $=id=>document.getElementById(id);
+let enc=true,pick=null;
+const norm=s=>s.toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ß/g,'SS').replace(/[^A-Z]/g,'');
+
+// Quadrat
+const sq=$('sq');
+let h='<tr><th></th>';
+for(let c=0;c<26;c++)h+=`<th data-c="${c}">${A[c]}</th>`;
+h+='</tr>';
+for(let r=0;r<26;r++){
+  h+=`<tr><th data-r="${r}">${A[r]}</th>`;
+  for(let c=0;c<26;c++)h+=`<td data-r="${r}" data-c="${c}">${A[(r+c)%26]}</td>`;
+  h+='</tr>';
+}
+sq.innerHTML=h;
+function mark(){
+  sq.querySelectorAll('.r,.c,.x').forEach(e=>e.classList.remove('r','c','x'));
+  if(!pick){$('info').textContent='Noch kein Feld gewählt.';return}
+  const {r,c}=pick;
+  sq.querySelectorAll(`[data-r="${r}"]`).forEach(e=>e.classList.add('r'));
+  sq.querySelectorAll(`[data-c="${c}"]`).forEach(e=>e.classList.add('c'));
+  sq.querySelector(`td[data-r="${r}"][data-c="${c}"]`).classList.add('x');
+  $('info').textContent=`Klartext ${A[c]} + Schlüssel ${A[r]} → Geheimtext ${A[(r+c)%26]}`;
+}
+sq.onclick=e=>{
+  const t=e.target.closest('td,th');if(!t)return;
+  const r=t.dataset.r,c=t.dataset.c;
+  if(t.tagName==='TD')pick={r:+r,c:+c};
+  else if(r!==undefined)pick={r:+r,c:pick?pick.c:0};
+  else if(c!==undefined)pick={r:pick?pick.r:0,c:+c};
+  mark();
+};
+
+// Arbeitsfläche
+function render(){
+  const key=norm($('key').value),txt=norm($('txt').value);
+  $('txtLab').textContent=enc?'Klartext:':'Geheimtext:';
+  $('l1').textContent=enc?'Klartextbuchstabe':'Geheimtextbuchstabe';
+  $('l3').textContent=enc?'Hier trägst du den Geheimtextbuchstaben ein':'Hier trägst du den Klartextbuchstaben ein';
+  $('steps').textContent=enc
+    ?'So geht\'s: Suche die Spalte des Klartextbuchstabens und die Zeile des Schlüsselbuchstabens. Dort, wo sie sich kreuzen, steht der Geheimtextbuchstabe.'
+    :'So geht\'s: Suche die Zeile des Schlüsselbuchstabens und gehe darin zum Geheimtextbuchstaben. Der Buchstabe am Kopf dieser Spalte ist der Klartextbuchstabe.';
+  $('mEnc').className='btn'+(enc?' on':' sec');$('mDec').className='btn'+(enc?' sec':' on');
+  const w=$('work');w.innerHTML='';
+  if(!key||!txt){w.textContent=!key?'Bitte gib ein Schlüsselwort ein.':'Bitte gib einen Text ein.';return}
+  [...txt].forEach((ch,i)=>{
+    const col=document.createElement('div');col.className='col';
+    col.innerHTML=`<div class="a">${ch}</div><div class="k">${key[i%key.length]}</div><input maxlength="1" autocomplete="off" aria-label="Buchstabe ${i+1}">`;
+    w.appendChild(col);
+  });
+}
+$('work').addEventListener('input',e=>{
+  const i=e.target;if(i.tagName!=='INPUT')return;
+  i.value=norm(i.value).slice(0,1);
+  if(i.value){const n=i.parentElement.nextElementSibling;if(n)n.querySelector('input').focus()}
+});
+$('work').addEventListener('keydown',e=>{
+  const i=e.target;if(i.tagName!=='INPUT')return;
+  const p=i.parentElement.previousElementSibling,n=i.parentElement.nextElementSibling;
+  if(e.key==='Backspace'&&!i.value&&p){p.querySelector('input').focus()}
+  if(e.key==='ArrowLeft'&&p)p.querySelector('input').focus();
+  if(e.key==='ArrowRight'&&n)n.querySelector('input').focus();
+});
+$('solve').onclick=()=>{
+  const key=norm($('key').value),txt=norm($('txt').value);if(!key||!txt)return;
+  [...$('work').querySelectorAll('input')].forEach((inp,i)=>{
+    const t=A.indexOf(txt[i]),k=A.indexOf(key[i%key.length]);
+    inp.value=A[enc?(t+k)%26:(t-k+26)%26];
+  });
+};
+$('clear').onclick=()=>{$('work').querySelectorAll('input').forEach(i=>i.value='')};
+$('key').oninput=render;$('txt').oninput=render;
+$('mEnc').onclick=()=>{enc=true;render()};
+$('mDec').onclick=()=>{enc=false;render()};
+render();
+</script>
+</body>
+</html>
