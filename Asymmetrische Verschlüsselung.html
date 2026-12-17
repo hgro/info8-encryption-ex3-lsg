@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asymmetrische Verschlüsselung</title>
+<meta name="claude:search" content="Interaktive Demo-Seite für den Informatikunterricht zur asymmetrischen Verschlüsselung. Schritt für Schritt erzeugt Jonas ein Schlüsselpaar, Mila verschließt ihre Nachricht mit seinem öffentlichen Schlüssel, Eve hört mit und scheitert. Dazu ein Vergleich mit symmetrischer Verschlüsselung. Public-Key-Kryptografie, Vorhängeschloss-Analogie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#10131c,#e9ecf5);--mute:light-dark(#545b6b,#a2a9bb);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#c9d2ee,#2a3352);--cobalt:#1240e0;--pub:#13985a;--priv:#d6303a;--eve:#8a5cd6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,4vw,36px);margin-bottom:14px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:44px 0}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--cobalt);background:var(--cobalt);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--cobalt);color:#fff;padding:26px 0 22px}
+header h1{font-size:clamp(30px,5vw,50px)}
+header p{margin:8px 0 0;max-width:70ch;opacity:.92}
+</style>
+<header><div class="wrap">
+<h1>Asymmetrische Verschlüsselung</h1>
+<p>Mila möchte Jonas eine geheime Nachricht schicken. Die beiden haben vorher nie einen Schlüssel ausgetauscht – und Eve liest alles mit, was über die Leitung geht.</p>
+</div></header>
+
+<style>
+.demo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:380px;background:var(--zone);border-radius:14px;overflow:hidden}
+.wire{position:absolute;left:8%;right:8%;top:178px;border-top:3px dashed var(--line)}
+.wire span{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap}
+.who{position:absolute;transform:translateX(-50%);text-align:center;font:600 15px "Space Grotesk",sans-serif}
+.who svg{display:block;margin:0 auto 2px}
+.who small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+.tok{position:absolute;transform:translate(-50%,-50%);transition:left .9s ease,top .9s ease,opacity .5s;text-align:center;pointer-events:none}
+.tok small{display:block;font-size:13px;font-weight:600;white-space:nowrap;margin-top:2px}
+.tok .txt{display:inline-block;max-width:150px;padding:3px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font:500 13px/1.3 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.hide{opacity:0}
+.bubble{position:absolute;left:50%;top:248px;transform:translate(10%,-50%);max-width:200px;background:var(--bg);border:2px solid var(--eve);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.35;transition:opacity .4s}
+.panel{background:var(--zone);border-radius:14px;padding:20px}
+.stepno{font:600 13px Inter,sans-serif;color:var(--cobalt)}
+:root[data-theme=dark] .stepno,.stepno{color:light-dark(#1240e0,#7d9bff)}
+.panel h3{font-size:24px;margin:6px 0 10px}
+.panel p{margin:0 0 12px}
+.dots{display:flex;gap:6px;margin:14px 0}
+.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--cobalt)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px}
+label.f{display:block;font-weight:600;font-size:14px;margin:18px 0 6px}
+input[type=text]{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:14px}
+.legend b.p{color:var(--pub)}.legend b.r{color:var(--priv)}
+</style>
+<section><div class="wrap">
+<div class="demo">
+  <div class="stage" id="stage" aria-label="Animation: Mila, Jonas und Eve">
+    <div class="wire"><span>öffentliche Leitung (Internet)</span></div>
+    <div class="who" style="left:14%;top:30px">
+      <svg width="64" height="92" viewBox="0 0 64 92"><circle cx="32" cy="22" r="17" fill="#f0b48a"/><path d="M14 20c0-14 36-14 36 0v18H14z" fill="#8b4a22" opacity=".9"/><circle cx="32" cy="24" r="13" fill="#f0b48a"/><path d="M6 92c0-26 52-26 52 0z" fill="#e2672f"/></svg>
+      Mila<small>Senderin</small></div>
+    <div class="who" style="left:86%;top:30px">
+      <svg width="64" height="92" viewBox="0 0 64 92"><circle cx="32" cy="24" r="16" fill="#d9a074"/><path d="M15 20c2-14 32-14 34 0-6-4-28-4-34 0z" fill="#2b2b2b"/><path d="M6 92c0-26 52-26 52 0z" fill="#1d8fb8"/></svg>
+      Jonas<small>Empfänger</small></div>
+    <div class="who" style="left:50%;top:222px">
+      <svg width="56" height="80" viewBox="0 0 56 80"><circle cx="28" cy="22" r="14" fill="#c99470"/><path d="M8 18h40l-6-12H14z" fill="#3a2a5c"/><rect x="4" y="16" width="48" height="5" rx="2" fill="#3a2a5c"/><path d="M4 80c0-24 48-24 48 0z" fill="#8a5cd6"/></svg>
+      Eve<small>lauscht mit</small></div>
+
+    <div class="tok hide" id="t-pubJ"><svg width="44" height="50" viewBox="0 0 44 50"><path d="M12 22V13a10 10 0 0 1 20 0v-3" fill="none" stroke="#13985a" stroke-width="5" stroke-linecap="round"/><rect x="4" y="22" width="36" height="26" rx="5" fill="#13985a"/><circle cx="22" cy="34" r="4" fill="#fff"/></svg><small style="color:var(--pub)">öffentlich</small></div>
+    <div class="tok hide" id="t-pubM"><svg width="44" height="50" viewBox="0 0 44 50"><path d="M12 22V13a10 10 0 0 1 20 0v-3" fill="none" stroke="#13985a" stroke-width="5" stroke-linecap="round"/><rect x="4" y="22" width="36" height="26" rx="5" fill="#13985a"/><circle cx="22" cy="34" r="4" fill="#fff"/></svg><small style="color:var(--pub)">Kopie</small></div>
+    <div class="tok hide" id="t-pubE"><svg width="36" height="42" viewBox="0 0 44 50"><path d="M12 22V13a10 10 0 0 1 20 0v-3" fill="none" stroke="#13985a" stroke-width="5" stroke-linecap="round"/><rect x="4" y="22" width="36" height="26" rx="5" fill="#13985a"/><circle cx="22" cy="34" r="4" fill="#fff"/></svg><small style="color:var(--pub)">Kopie</small></div>
+    <div class="tok hide" id="t-priv"><svg width="56" height="30" viewBox="0 0 56 30"><circle cx="13" cy="15" r="10" fill="none" stroke="#d6303a" stroke-width="5"/><path d="M23 15h30M44 15v9M51 15v7" stroke="#d6303a" stroke-width="5" stroke-linecap="round"/></svg><small style="color:var(--priv)">privat</small></div>
+    <div class="tok hide" id="t-plain"><svg width="40" height="46" viewBox="0 0 40 46"><path d="M4 2h24l8 8v34H4z" fill="#fff" stroke="#9aa3b8" stroke-width="2"/><path d="M10 16h20M10 23h20M10 30h14" stroke="#9aa3b8" stroke-width="2"/></svg><small><span class="txt" id="plainTxt"></span></small></div>
+    <div class="tok hide" id="t-box"><svg width="62" height="52" viewBox="0 0 62 52"><rect x="2" y="12" width="58" height="38" rx="5" fill="#8a6a3e"/><rect x="2" y="12" width="58" height="10" fill="#6e522d"/><path d="M24 26v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#13985a" stroke-width="4"/><rect x="21" y="25" width="20" height="16" rx="3" fill="#13985a"/></svg><small><span class="txt" id="boxTxt"></span></small></div>
+    <div class="tok hide" id="t-recv"><svg width="40" height="46" viewBox="0 0 40 46"><path d="M4 2h24l8 8v34H4z" fill="#fff" stroke="#9aa3b8" stroke-width="2"/><path d="M10 16h20M10 23h20M10 30h14" stroke="#9aa3b8" stroke-width="2"/></svg><small><span class="txt" id="recvTxt"></span></small></div>
+    <div class="bubble hide" id="bubble">Ich habe den öffentlichen Schlüssel … aber damit kann man nur <b>abschließen</b>, nicht öffnen!</div>
+  </div>
+
+  <div class="panel">
+    <div class="stepno" id="stepNo"></div>
+    <h3 id="stepTitle"></h3>
+    <p id="stepText"></p>
+    <div class="dots" id="dots"></div>
+    <div class="ctrl">
+      <button class="ghost" id="back">Zurück</button>
+      <button id="next">Weiter</button>
+      <button class="ghost" id="reset">Neustart</button>
+    </div>
+    <label class="f" for="msg">Milas Nachricht</label>
+    <input type="text" id="msg" maxlength="20" value="TREFFEN UM ACHT">
+    <div class="legend"><span><b class="p">grünes Schloss</b> = öffentlicher Schlüssel</span><span><b class="r">roter Schlüssel</b> = privater Schlüssel</span></div>
+  </div>
+</div>
+</div></section>
+
+<style>
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.col{border:2px solid var(--line);border-radius:14px;padding:18px 20px}
+.col.a{border-color:var(--cobalt)}
+.col h3{font-size:22px;margin-bottom:10px}
+.col ol{margin:0;padding-left:1.2em}
+.col li{margin-bottom:6px}
+.col .bad{color:var(--priv);font-weight:600}.col .good{color:var(--pub);font-weight:600}
+</style>
+<section><div class="wrap">
+<h2>Symmetrisch oder asymmetrisch?</h2>
+<div class="cmp">
+  <div class="col"><h3>Symmetrisch (z. B. Cäsar, Vigenère)</h3>
+    <ol><li>Mila und Jonas brauchen <b>denselben</b> geheimen Schlüssel.</li>
+    <li>Mila verschlüsselt mit dem Schlüssel, Jonas entschlüsselt mit demselben Schlüssel.</li>
+    <li class="bad">Problem: Wie kommt der Schlüssel zu Jonas, ohne dass Eve ihn sieht?</li></ol></div>
+  <div class="col a"><h3>Asymmetrisch (z. B. RSA)</h3>
+    <ol><li>Jonas hat ein <b>Schlüsselpaar</b>: einen öffentlichen und einen privaten Schlüssel.</li>
+    <li>Mila verschlüsselt mit dem <span style="color:var(--pub);font-weight:600">öffentlichen</span>, Jonas entschlüsselt mit dem <span style="color:var(--priv);font-weight:600">privaten</span> Schlüssel.</li>
+    <li class="good">Der öffentliche Schlüssel darf jeder sehen – auch Eve. Der private verlässt Jonas nie.</li></ol></div>
+</div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const X={M:14,mid:50,J:86}, Y=150;
+const steps=[
+ {t:"Das Problem",x:"Mila will Jonas eine geheime Nachricht schicken. Alles, was über die Leitung geht, kann Eve mitlesen. Einen gemeinsamen geheimen Schlüssel haben die beiden nicht – und ihn über die Leitung zu schicken, wäre zu gefährlich."},
+ {t:"Jonas erzeugt ein Schlüsselpaar",x:"Jonas erstellt zwei Schlüssel, die zusammengehören: einen öffentlichen Schlüssel (wie ein offenes Vorhängeschloss) und einen privaten Schlüssel, der nur dieses Schloss öffnen kann. Den privaten Schlüssel behält Jonas für sich."},
+ {t:"Jonas verteilt den öffentlichen Schlüssel",x:"Jonas schickt Kopien seines offenen Schlosses über die Leitung. Eve bekommt auch eine Kopie – das ist kein Problem, denn mit dem Schloss kann man nur abschließen."},
+ {t:"Mila schreibt ihre Nachricht",x:"Mila schreibt den Klartext auf."},
+ {t:"Mila verschlüsselt",x:"Mila legt die Nachricht in einen Kasten und drückt Jonas' öffentliches Schloss zu. Jetzt ist daraus ein Geheimtext geworden. Nicht einmal Mila selbst kann den Kasten wieder öffnen."},
+ {t:"Eve fängt den Geheimtext ab",x:"Unterwegs kopiert Eve den Kasten. Sie hat zwar den öffentlichen Schlüssel – aber der passt nicht zum Öffnen. Den privaten Schlüssel hat nur Jonas."},
+ {t:"Jonas entschlüsselt",x:"Der Kasten kommt bei Jonas an. Mit seinem privaten Schlüssel öffnet er das Schloss und liest den Klartext."}
+];
+let step=0;
+const pos={
+ pubJ:[[X.J,Y,0],[X.J-6,Y,1],[X.J-6,Y,1],[X.J-6,Y,1],[X.J-6,Y,1],[X.J-6,Y,1],[X.J-6,Y,1]],
+ pubM:[[X.J,Y,0],[X.J-6,Y,0],[X.M+6,Y,1],[X.M+6,Y,1],[X.M+6,Y,0],[X.M+6,Y,0],[X.M+6,Y,0]],
+ pubE:[[X.mid,Y,0],[X.mid,Y,0],[X.mid-16,262,1],[X.mid-16,262,1],[X.mid-16,262,1],[X.mid-16,262,1],[X.mid-16,262,1]],
+ priv:[[X.J,Y+70,0],[X.J+2,Y+78,1],[X.J+2,Y+78,1],[X.J+2,Y+78,1],[X.J+2,Y+78,1],[X.J+2,Y+78,1],[X.J+2,Y+78,1]],
+ plain:[[X.M,Y,0],[X.M,Y,0],[X.M,Y,0],[X.M,Y+60,1],[X.M,Y+60,0],[X.M,Y+60,0],[X.M,Y+60,0]],
+ box:[[X.M,Y+60,0],[X.M,Y+60,0],[X.M,Y+60,0],[X.M,Y+60,0],[X.M,Y+60,1],[X.mid,Y-30,1],[X.J-12,Y+60,1]],
+ recv:[[X.J,Y+150,0],[X.J,Y+150,0],[X.J,Y+150,0],[X.J,Y+150,0],[X.J,Y+150,0],[X.J,Y+150,0],[X.J-8,Y+168,1]]
+};
+const clean=s=>s.toUpperCase().slice(0,20)||"HALLO";
+const sym="#%&*?@§$XQZKJW";
+const scramble=m=>[...m].map((ch,i)=>ch===" "?" ":sym[(ch.charCodeAt(0)*7+i*5)%sym.length]).join("");
+function texts(){
+ const m=clean($("msg").value);
+ $("plainTxt").textContent=m;
+ $("boxTxt").textContent=scramble(m);
+ $("recvTxt").textContent=m;
+}
+function render(){
+ texts();
+ for(const k in pos){const [x,y,o]=pos[k][step],el=$("t-"+k);el.style.left=x+"%";el.style.top=y+"px";el.classList.toggle("hide",!o)}
+ $("bubble").classList.toggle("hide",step!==5);
+ $("stepNo").textContent=`Schritt ${step+1} von ${steps.length}`;
+ $("stepTitle").textContent=steps[step].t;
+ $("stepText").textContent=steps[step].x;
+ $("dots").innerHTML=steps.map((_,i)=>`<i class="${i<=step?"on":""}"></i>`).join("");
+ $("back").disabled=step===0;$("next").disabled=step===steps.length-1;
+ save();
+}
+function save(){window.claude?.hot?.snapshot?.(()=>({step,msg:$("msg").value}))}
+$("next").onclick=()=>{if(step<steps.length-1){step++;render()}};
+$("back").onclick=()=>{if(step>0){step--;render()}};
+$("reset").onclick=()=>{step=0;render()};
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")$("next").click();if(e.key==="ArrowLeft")$("back").click()});
+$("msg").addEventListener("input",()=>{texts();save()});
+function start(d){if(d){if(typeof d.step==="number")step=d.step;if(d.msg)$("msg").value=d.msg;}render()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
